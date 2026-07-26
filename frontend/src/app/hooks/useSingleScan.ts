@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { scanZip, scanRepoUrl, API_BASE } from "../lib/api";
-
+import { toast } from "sonner";
 export function useSingleScan(onScanSuccess: (scan: { job_id: string; project_name: string; findings?: any[] }) => void) {
   const [scanLoading, setScanLoading] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
@@ -39,13 +39,25 @@ export function useSingleScan(onScanSuccess: (scan: { job_id: string; project_na
             const res = await fetch(`${API_BASE}/jobs/${jobId}/findings`);
             const data = await res.json();
             setScanLoading(false);
-            onScanSuccess({ job_id: jobId, project_name: projectName, findings: data.findings || [] });
+            onScanSuccess({
+              job_id: jobId,
+              project_name: projectName,
+              findings: data.findings || [],
+            });
+            toast.success("Scan completed successfully!");
             setActiveSingleScanId(null);
           } catch (err) {
-            setScanLoading(false);
-            onScanSuccess({ job_id: jobId, project_name: projectName, findings: [] });
-            setActiveSingleScanId(null);
-          }
+              setScanLoading(false);
+
+              onScanSuccess({
+                job_id: jobId,
+                project_name: projectName,
+                findings: [],
+              });
+
+              toast.success("Scan completed successfully!");
+              setActiveSingleScanId(null);
+            }
         }, 1000);
       }
     };
@@ -60,6 +72,7 @@ export function useSingleScan(onScanSuccess: (scan: { job_id: string; project_na
   const handleZipFile = async (file: File) => {
     if (!file.name.toLowerCase().endsWith(".zip")) {
       setScanError("Please upload a .zip file.");
+      toast.error("Please upload a .zip file.");
       return;
     }
     setScanError(null);
@@ -69,7 +82,9 @@ export function useSingleScan(onScanSuccess: (scan: { job_id: string; project_na
       const initRes = await scanZip(file, file.name.replace(/\.zip$/i, ""));
       watchSingleScan(initRes.job_id, initRes.project_name);
     } catch (e: any) {
-      setScanError(e?.message ?? "Scan failed");
+      const message = e?.message ?? "Scan failed";
+      setScanError(message);
+      toast.error(message);
       setScanLoading(false);
     }
   };
@@ -77,9 +92,10 @@ export function useSingleScan(onScanSuccess: (scan: { job_id: string; project_na
   const handleImportFromUrl = async (url: string, ref: string, onSuccessCallback?: () => void) => {
     const trimmedUrl = url.trim();
     if (!trimmedUrl) {
-      setScanError("Please paste a GitHub repo URL.");
-      return;
-    }
+  setScanError("Please paste a GitHub repo URL.");
+  toast.error("Please paste a GitHub repo URL.");
+  return;
+}
     setScanError(null);
     setScanLoading(true);
 
@@ -88,9 +104,11 @@ export function useSingleScan(onScanSuccess: (scan: { job_id: string; project_na
       if (onSuccessCallback) onSuccessCallback();
       watchSingleScan(initRes.job_id, initRes.project_name);
     } catch (e: any) {
-      setScanError(e?.message ?? "Import from URL failed");
-      setScanLoading(false);
-    }
+  const message = e?.message ?? "Import from URL failed";
+  setScanError(message);
+  toast.error(message);
+  setScanLoading(false);
+}
   };
 
   return {
